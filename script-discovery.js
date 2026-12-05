@@ -36,33 +36,36 @@ async function findExecutablePaths(categoryRoot) {
   return executablePaths;
 }
 
+async function findImplicitItems(group, workspaceRoot) {
+  if (!group.path) {
+    return [];
+  }
+
+  const categoryRoot = path.resolve(workspaceRoot, group.path);
+  const associatedPaths = new Set(
+    group.items
+      .filter((item) => item.path)
+      .map((item) => path.resolve(categoryRoot, item.path)),
+  );
+  const executablePaths = await findExecutablePaths(categoryRoot);
+
+  return executablePaths
+    .filter(
+      (relativePath) =>
+        !associatedPaths.has(path.resolve(categoryRoot, relativePath)),
+    )
+    .map((relativePath) => ({
+      text: relativePath,
+      path: relativePath,
+      args: [],
+    }));
+}
+
 async function addImplicitItems(groups, workspaceRoot) {
   const result = [];
 
   for (const group of groups) {
-    if (!group.path) {
-      result.push(group);
-      continue;
-    }
-
-    const categoryRoot = path.resolve(workspaceRoot, group.path);
-    const associatedPaths = new Set(
-      group.items
-        .filter((item) => item.path)
-        .map((item) => path.resolve(categoryRoot, item.path)),
-    );
-    const executablePaths = await findExecutablePaths(categoryRoot);
-    const implicitItems = executablePaths
-      .filter(
-        (relativePath) =>
-          !associatedPaths.has(path.resolve(categoryRoot, relativePath)),
-      )
-      .map((relativePath) => ({
-        text: relativePath,
-        path: relativePath,
-        args: [],
-      }));
-
+    const implicitItems = await findImplicitItems(group, workspaceRoot);
     result.push({
       ...group,
       items: [...group.items, ...implicitItems],
@@ -72,4 +75,4 @@ async function addImplicitItems(groups, workspaceRoot) {
   return result;
 }
 
-module.exports = { addImplicitItems, findExecutablePaths };
+module.exports = { addImplicitItems, findExecutablePaths, findImplicitItems };
