@@ -2,7 +2,7 @@
   "name": "palette-script",
   "displayName": "Palette Script",
   "description": "Run configured scripts from the Command Palette",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "local",
   "files": [
     "config.js",
@@ -26,9 +26,11 @@
     "onCommand:paletteScript.runQuickPick",
     "onCommand:paletteScript.writeDiscoveredToConfig",
     "onCommand:paletteScript.editConfig",
+    "onCommand:paletteScript.rebuild",
     "onCommand:paletteScript.permanent.c0.i0",
     "onCommand:paletteScript.permanent.c0.i1",
-    "onCommand:paletteScript.permanent.c0.i2"
+    "onCommand:paletteScript.permanent.c0.i2",
+    "onStartupFinished"
   ],
   "contributes": {
     "commands": [
@@ -45,6 +47,11 @@
       {
         "command": "paletteScript.editConfig",
         "title": "Edit config",
+        "category": "Palette Script"
+      },
+      {
+        "command": "paletteScript.rebuild",
+        "title": "Rebuild",
         "category": "Palette Script"
       },
       {

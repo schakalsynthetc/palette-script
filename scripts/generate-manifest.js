@@ -4,13 +4,31 @@ const { validateConfig } = require("../config");
 const { addImplicitItems } = require("../script-discovery");
 
 const extensionDirectory = path.resolve(__dirname, "..");
-const workspaceDirectory = path.resolve(extensionDirectory, "../..");
-const configPath = path.join(workspaceDirectory, ".vscode/palette-script.json");
+const defaultWorkspaceDirectory = path.resolve(extensionDirectory, "../..");
+const defaultConfigPath = path.join(
+  defaultWorkspaceDirectory,
+  ".vscode/palette-script.json",
+);
 const manifestPath = path.join(extensionDirectory, "package.json");
 const generatedCommandsPath = path.join(
   extensionDirectory,
   "permanent-commands.json",
 );
+
+function getConfigPath() {
+  const args = process.argv.slice(2);
+  const configIndex = args.indexOf("--config");
+  if (configIndex === -1) {
+    return defaultConfigPath;
+  }
+  if (!args[configIndex + 1] || args[configIndex + 1].startsWith("--")) {
+    throw new Error('"--config" requires a path.');
+  }
+  return path.resolve(args[configIndex + 1]);
+}
+
+const configPath = getConfigPath();
+const workspaceDirectory = path.resolve(path.dirname(configPath), "..");
 
 function readConfig() {
   let raw;
@@ -50,6 +68,11 @@ async function generate() {
       title: "Edit config",
       category: "Palette Script",
     },
+    {
+      command: "paletteScript.rebuild",
+      title: "Rebuild",
+      category: "Palette Script",
+    },
   ];
   const handlers = [];
 
@@ -72,9 +95,10 @@ async function generate() {
 
   manifest.contributes = manifest.contributes || {};
   manifest.contributes.commands = commands;
-  manifest.activationEvents = commands.map(
-    ({ command }) => `onCommand:${command}`,
-  );
+  manifest.activationEvents = [
+    ...commands.map(({ command }) => `onCommand:${command}`),
+    "onStartupFinished",
+  ];
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(
     generatedCommandsPath,

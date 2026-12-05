@@ -9,6 +9,9 @@ Palette Script runs scripts listed in the workspace configuration file `.vscode/
 
 - **Palette Script: Write discovered to config** appends an explicit `{ "text": "<relative path>", "path": "<relative path>" }` item for each unassociated executable in categories from both sets. It saves the config and can be run repeatedly without adding duplicates. Permanent command contributions still need to be regenerated and repackaged afterward.
 - **Palette Script: Edit config** opens `.vscode/palette-script.json` in the current workspace.
+- **Palette Script: Rebuild** regenerates the source manifest from the active workspace config, packages and installs a VSIX, then reloads VS Code. Set the top-level `srcPath` to a local Palette Script source checkout, absolute or relative to the workspace root. The source checkout needs Node.js/npm, `npx`, and the VS Code `code` CLI available on `PATH`.
+
+On first activation in a workspace with a config file, Palette Script looks for `extensions/palette-script` and fills `srcPath` if it finds the source there. Otherwise, it offers to clone `https://github.com/schakalsynthetc/palette-script` into VS Code extension storage and set `srcPath`.
 
 ## Configuration
 
@@ -18,6 +21,7 @@ Categories with a `path` also discover executable files recursively. Any executa
 
 ```json
 {
+  "srcPath": "extensions/palette-script",
   "permanentSet": [
     {
       "category": "Scripts",
@@ -70,7 +74,7 @@ From `extensions/palette-script/`:
 ```sh
 npm run generate-manifest
 npx --yes @vscode/vsce package
-code --install-extension palette-script-0.4.0.vsix
+code --install-extension palette-script-0.5.0.vsix
 ```
 
 Reload VS Code after installing the updated VSIX. During development, run the generator after editing the permanent set or adding executable scripts, then restart the Extension Development Host.

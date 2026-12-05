@@ -94,8 +94,15 @@ function validateConfig(config) {
   if (!config || typeof config !== "object" || Array.isArray(config)) {
     throw new Error("The palette-script configuration must be a JSON object.");
   }
+  if (
+    config.srcPath !== undefined &&
+    (typeof config.srcPath !== "string" || !config.srcPath.trim())
+  ) {
+    throw new Error('"srcPath" must be a non-empty path when specified.');
+  }
 
   return {
+    ...(config.srcPath ? { srcPath: config.srcPath } : {}),
     permanentSet: validateSet(config.permanentSet, "permanentSet"),
     quickPickSet: validateSet(config.quickPickSet, "quickPickSet"),
   };

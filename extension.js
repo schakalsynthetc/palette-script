@@ -1,5 +1,6 @@
 const vscode = require("vscode");
 const { spawn } = require("child_process");
+const fs = require("fs/promises");
 const path = require("path");
 const vm = require("vm");
 const { validateConfig } = require("./config");
@@ -40,6 +41,22 @@ async function readConfigDocument(workspaceFolder) {
     return { document, raw: parsed, config: validateConfig(parsed) };
   } catch (error) {
     throw new Error(`Invalid configuration in ${configPath}: ${error.message}`);
+  }
+}
+
+async function saveConfigDocument(document, config) {
+  const currentText = document.getText();
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(
+    document.uri,
+    new vscode.Range(document.positionAt(0), document.positionAt(currentText.length)),
+    `${JSON.stringify(config, null, 2)}\n`,
+  );
+  if (!(await vscode.workspace.applyEdit(edit))) {
+    throw new Error("VS Code could not update the palette-script configuration.");
+  }
+  if (!(await document.save())) {
+    throw new Error("The palette-script configuration could not be saved.");
   }
 }
 
@@ -93,6 +110,32 @@ function runItem(item, workspaceFolder) {
       } else {
         const reason = signal ? `signal ${signal}` : `exit code ${code}`;
         reject(new Error(`${item.text} failed with ${reason}. See the Palette Script output.`));
+      }
+    });
+  });
+}
+
+function runProcess(command, args, cwd, step) {
+  output.appendLine(`\n[${step}] ${command} ${args.join(" ")}`);
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd,
+      shell: false,
+      windowsHide: true,
+    });
+
+    child.stdout.on("data", (chunk) => output.append(chunk.toString()));
+    child.stderr.on("data", (chunk) => output.append(chunk.toString()));
+    child.once("error", (error) => {
+      reject(new Error(`Could not start ${command} during ${step}: ${error.message}`));
+    });
+    child.once("close", (code, signal) => {
+      if (code === 0) {
+        output.appendLine(`\n${step} completed.`);
+        resolve();
+      } else {
+        const reason = signal ? `signal ${signal}` : `exit code ${code}`;
+        reject(new Error(`${step} failed with ${reason}. See the Palette Script output.`));
       }
     });
   });
@@ -201,22 +244,158 @@ async function writeDiscoveredToConfig() {
     return;
   }
 
-  const currentText = document.getText();
-  const edit = new vscode.WorkspaceEdit();
-  edit.replace(
-    document.uri,
-    new vscode.Range(document.positionAt(0), document.positionAt(currentText.length)),
-    `${JSON.stringify(raw, null, 2)}\n`,
-  );
-  if (!(await vscode.workspace.applyEdit(edit))) {
-    throw new Error("VS Code could not update the palette-script configuration.");
-  }
-  if (!(await document.save())) {
-    throw new Error("The palette-script configuration could not be saved.");
-  }
+  await saveConfigDocument(document, raw);
 
   vscode.window.showInformationMessage(
     `Added ${added} discovered script item(s) to ${configFileName}.`,
+  );
+}
+
+async function rebuild(context) {
+  const workspaceFolder = getWorkspaceFolder();
+  const { document, raw } = await readConfigDocument(workspaceFolder);
+  if (!raw.srcPath) {
+    throw new Error(
+      `Set "srcPath" in ${configFileName} to a local Palette Script source checkout.`,
+    );
+  }
+  if (!(await document.save())) {
+    throw new Error(`Could not save ${configFileName} before rebuilding.`);
+  }
+
+  const sourcePath = path.resolve(workspaceFolder.uri.fsPath, raw.srcPath);
+  let sourceManifest;
+  try {
+    sourceManifest = JSON.parse(
+      await fs.readFile(path.join(sourcePath, "package.json"), "utf8"),
+    );
+  } catch (error) {
+    throw new Error(`Cannot read Palette Script source at ${sourcePath}: ${error.message}`);
+  }
+  if (
+    sourceManifest.name !== "palette-script" ||
+    !sourceManifest.scripts?.["generate-manifest"] ||
+    typeof sourceManifest.version !== "string" ||
+    !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(sourceManifest.version)
+  ) {
+    throw new Error(`${sourcePath} is not a Palette Script source checkout.`);
+  }
+
+  const configPath = path.join(workspaceFolder.uri.fsPath, configFileName);
+  const rebuildDirectory = path.join(context.globalStorageUri.fsPath, "rebuild");
+  const vsixPath = path.join(
+    rebuildDirectory,
+    `palette-script-${sourceManifest.version}.vsix`,
+  );
+  await fs.mkdir(rebuildDirectory, { recursive: true });
+  await fs.rm(vsixPath, { force: true });
+
+  await runProcess(
+    "npm",
+    ["run", "generate-manifest", "--", "--config", configPath],
+    sourcePath,
+    "Generate manifest",
+  );
+  await runProcess(
+    "npx",
+    ["--yes", "@vscode/vsce", "package", "--out", vsixPath],
+    sourcePath,
+    "Package VSIX",
+  );
+  await runProcess(
+    "code",
+    ["--install-extension", vsixPath, "--force"],
+    sourcePath,
+    "Install extension",
+  );
+  await fs.rm(vsixPath, { force: true });
+
+  output.appendLine("\nReloading VS Code to activate the rebuilt extension.");
+  await vscode.commands.executeCommand("workbench.action.reloadWindow");
+}
+
+async function isPaletteScriptSource(directory) {
+  try {
+    const manifest = JSON.parse(
+      await fs.readFile(path.join(directory, "package.json"), "utf8"),
+    );
+    return (
+      manifest.name === "palette-script" &&
+      Boolean(manifest.scripts?.["generate-manifest"])
+    );
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return false;
+    }
+    throw error;
+  }
+}
+
+async function offerSourceSetup(context) {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  if (!workspaceFolder) {
+    return;
+  }
+
+  const configPath = path.join(workspaceFolder.uri.fsPath, configFileName);
+  try {
+    await fs.access(configPath);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return;
+    }
+    throw error;
+  }
+
+  const { document, raw } = await readConfigDocument(workspaceFolder);
+  if (raw.srcPath) {
+    return;
+  }
+
+  const localSourcePath = path.join(
+    workspaceFolder.uri.fsPath,
+    "extensions",
+    "palette-script",
+  );
+  if (await isPaletteScriptSource(localSourcePath)) {
+    raw.srcPath = path.relative(workspaceFolder.uri.fsPath, localSourcePath);
+    await saveConfigDocument(document, raw);
+    await vscode.window.showInformationMessage(
+      `Palette Script source found; set srcPath to ${raw.srcPath}.`,
+    );
+    return;
+  }
+
+  if (context.globalState.get("sourceSetupPrompted")) {
+    return;
+  }
+  await context.globalState.update("sourceSetupPrompted", true);
+  const choice = await vscode.window.showInformationMessage(
+    "Clone the Palette Script source repo to enable the Rebuild command?",
+    "Clone source repo",
+    "Not now",
+  );
+  if (choice !== "Clone source repo") {
+    return;
+  }
+
+  const sourcePath = path.join(
+    context.globalStorageUri.fsPath,
+    "palette-script-source",
+  );
+  await fs.mkdir(path.dirname(sourcePath), { recursive: true });
+  if (!(await isPaletteScriptSource(sourcePath))) {
+    await runProcess(
+      "git",
+      ["clone", "https://github.com/schakalsynthetc/palette-script.git", sourcePath],
+      path.dirname(sourcePath),
+      "Clone source repo",
+    );
+  }
+  raw.srcPath = sourcePath;
+  await saveConfigDocument(document, raw);
+  await vscode.window.showInformationMessage(
+    "Palette Script source is ready; the Rebuild command is configured.",
   );
 }
 
@@ -235,6 +414,11 @@ function activate(context) {
     ),
   );
   context.subscriptions.push(
+    vscode.commands.registerCommand("paletteScript.rebuild", () =>
+      rebuild(context).catch(showError),
+    ),
+  );
+  context.subscriptions.push(
     vscode.commands.registerCommand("paletteScript.writeDiscoveredToConfig", () =>
       writeDiscoveredToConfig().catch(showError),
     ),
@@ -247,6 +431,8 @@ function activate(context) {
       ),
     );
   }
+
+  offerSourceSetup(context).catch(showError);
 }
 
 function showError(error) {
