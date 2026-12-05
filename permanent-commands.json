@@ -1,0 +1,10 @@
+[
+  {
+    "text": "Run permanent example",
+    "path": "example.sh",
+    "args": [],
+    "command": "paletteScript.permanent.c0.i0",
+    "category": "Scripts",
+    "categoryPath": "extensions/palette-script/examples"
+  }
+]

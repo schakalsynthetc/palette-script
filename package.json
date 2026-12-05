@@ -1,0 +1,41 @@
+{
+  "name": "palette-script",
+  "displayName": "Palette Script",
+  "description": "Run configured scripts from the Command Palette",
+  "version": "0.1.0",
+  "publisher": "local",
+  "files": [
+    "config.js",
+    "extension.js",
+    "permanent-commands.json",
+    "README.md",
+    "package.json"
+  ],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "scripts": {
+    "generate-manifest": "node scripts/generate-manifest.js"
+  },
+  "activationEvents": [
+    "onCommand:paletteScript.runQuickPick"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "paletteScript.runQuickPick",
+        "title": "Run quick-pick script",
+        "category": "Palette Script"
+      },
+      {
+        "command": "paletteScript.permanent.c0.i0",
+        "title": "Run permanent example",
+        "category": "Scripts"
+      }
+    ]
+  }
+}
