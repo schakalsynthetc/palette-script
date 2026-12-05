@@ -1,10 +1,9 @@
 const vscode = require("vscode");
 const { spawn } = require("child_process");
-const fs = require("fs/promises");
 const path = require("path");
 const vm = require("vm");
 const { validateConfig } = require("./config");
-const { addImplicitItems } = require("./script-discovery");
+const { addImplicitItems, findImplicitItems } = require("./script-discovery");
 
 const configFileName = ".vscode/palette-script.json";
 const permanentCommands = require("./permanent-commands.json");
@@ -21,27 +20,32 @@ function getWorkspaceFolder() {
   return folder;
 }
 
-async function loadConfig(workspaceFolder) {
+async function readConfigDocument(workspaceFolder) {
   const configPath = path.join(workspaceFolder.uri.fsPath, configFileName);
-  let contents;
+  let document;
   try {
-    contents = await fs.readFile(configPath, "utf8");
+    document = await vscode.workspace.openTextDocument(vscode.Uri.file(configPath));
   } catch (error) {
-    throw new Error(`Cannot read ${configPath}: ${error.message}`);
+    throw new Error(`Cannot open ${configPath}: ${error.message}`);
   }
 
   let parsed;
   try {
-    parsed = JSON.parse(contents);
+    parsed = JSON.parse(document.getText());
   } catch (error) {
     throw new Error(`Invalid JSON in ${configPath}: ${error.message}`);
   }
 
   try {
-    return validateConfig(parsed);
+    return { document, raw: parsed, config: validateConfig(parsed) };
   } catch (error) {
     throw new Error(`Invalid configuration in ${configPath}: ${error.message}`);
   }
+}
+
+async function loadConfig(workspaceFolder) {
+  const { config } = await readConfigDocument(workspaceFolder);
+  return config;
 }
 
 function resolveItem(item, workspaceFolder) {
@@ -156,6 +160,66 @@ async function executeCommand(item) {
   await executeItem(item, getWorkspaceFolder());
 }
 
+async function editConfig() {
+  const workspaceFolder = getWorkspaceFolder();
+  const configPath = path.join(workspaceFolder.uri.fsPath, configFileName);
+  let document;
+  try {
+    document = await vscode.workspace.openTextDocument(vscode.Uri.file(configPath));
+  } catch (error) {
+    throw new Error(`Cannot open ${configPath}: ${error.message}`);
+  }
+  await vscode.window.showTextDocument(document);
+}
+
+async function writeDiscoveredToConfig() {
+  const workspaceFolder = getWorkspaceFolder();
+  const { document, raw, config } = await readConfigDocument(workspaceFolder);
+  let added = 0;
+
+  for (const setName of ["permanentSet", "quickPickSet"]) {
+    const groups = config[setName];
+    for (let groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
+      const implicitItems = await findImplicitItems(
+        groups[groupIndex],
+        workspaceFolder.uri.fsPath,
+      );
+      raw[setName][groupIndex].items.push(
+        ...implicitItems.map(({ text, path: itemPath }) => ({
+          text,
+          path: itemPath,
+        })),
+      );
+      added += implicitItems.length;
+    }
+  }
+
+  if (added === 0) {
+    vscode.window.showInformationMessage(
+      "No unconfigured executable scripts were found.",
+    );
+    return;
+  }
+
+  const currentText = document.getText();
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(
+    document.uri,
+    new vscode.Range(document.positionAt(0), document.positionAt(currentText.length)),
+    `${JSON.stringify(raw, null, 2)}\n`,
+  );
+  if (!(await vscode.workspace.applyEdit(edit))) {
+    throw new Error("VS Code could not update the palette-script configuration.");
+  }
+  if (!(await document.save())) {
+    throw new Error("The palette-script configuration could not be saved.");
+  }
+
+  vscode.window.showInformationMessage(
+    `Added ${added} discovered script item(s) to ${configFileName}.`,
+  );
+}
+
 function activate(context) {
   output = vscode.window.createOutputChannel("Palette Script");
   context.subscriptions.push(output);
@@ -163,6 +227,16 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand("paletteScript.runQuickPick", () =>
       runQuickPick().catch(showError),
+    ),
+  );
+  context.subscriptions.push(
+    vscode.commands.registerCommand("paletteScript.editConfig", () =>
+      editConfig().catch(showError),
+    ),
+  );
+  context.subscriptions.push(
+    vscode.commands.registerCommand("paletteScript.writeDiscoveredToConfig", () =>
+      writeDiscoveredToConfig().catch(showError),
     ),
   );
 

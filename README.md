@@ -5,6 +5,11 @@ Palette Script runs scripts listed in the workspace configuration file `.vscode/
 - **Permanent set** items become individual Command Palette entries such as `Scripts: Run permanent example`. They are generated into the extension manifest at packaging time. After changing this set, regenerate and package the extension, then install the updated VSIX and reload VS Code.
 - **Quick-pick set** items are loaded from the workspace JSON each time **Palette Script: Run quick-pick script** is invoked. Changes take effect immediately without rebuilding or reinstalling the extension.
 
+## Configuration commands
+
+- **Palette Script: Write discovered to config** appends an explicit `{ "text": "<relative path>", "path": "<relative path>" }` item for each unassociated executable in categories from both sets. It saves the config and can be run repeatedly without adding duplicates. Permanent command contributions still need to be regenerated and repackaged afterward.
+- **Palette Script: Edit config** opens `.vscode/palette-script.json` in the current workspace.
+
 ## Configuration
 
 Each set is a list of category objects. For subprocess items, a category's `path` is relative to the workspace root (or can be absolute); each item's `path` is relative to that category directory (or can be absolute). A category containing only inline items does not need a `path`.
@@ -65,7 +70,7 @@ From `extensions/palette-script/`:
 ```sh
 npm run generate-manifest
 npx --yes @vscode/vsce package
-code --install-extension palette-script-0.3.0.vsix
+code --install-extension palette-script-0.4.0.vsix
 ```
 
 Reload VS Code after installing the updated VSIX. During development, run the generator after editing the permanent set or adding executable scripts, then restart the Extension Development Host.

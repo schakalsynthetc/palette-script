@@ -40,6 +40,16 @@ async function generate() {
       title: "Run quick-pick script",
       category: "Palette Script",
     },
+    {
+      command: "paletteScript.writeDiscoveredToConfig",
+      title: "Write discovered to config",
+      category: "Palette Script",
+    },
+    {
+      command: "paletteScript.editConfig",
+      title: "Edit config",
+      category: "Palette Script",
+    },
   ];
   const handlers = [];
 
@@ -62,6 +72,9 @@ async function generate() {
 
   manifest.contributes = manifest.contributes || {};
   manifest.contributes.commands = commands;
+  manifest.activationEvents = commands.map(
+    ({ command }) => `onCommand:${command}`,
+  );
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(
     generatedCommandsPath,

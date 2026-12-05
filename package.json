@@ -2,7 +2,7 @@
   "name": "palette-script",
   "displayName": "Palette Script",
   "description": "Run configured scripts from the Command Palette",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "local",
   "files": [
     "config.js",
@@ -23,13 +23,28 @@
     "generate-manifest": "node scripts/generate-manifest.js"
   },
   "activationEvents": [
-    "onCommand:paletteScript.runQuickPick"
+    "onCommand:paletteScript.runQuickPick",
+    "onCommand:paletteScript.writeDiscoveredToConfig",
+    "onCommand:paletteScript.editConfig",
+    "onCommand:paletteScript.permanent.c0.i0",
+    "onCommand:paletteScript.permanent.c0.i1",
+    "onCommand:paletteScript.permanent.c0.i2"
   ],
   "contributes": {
     "commands": [
       {
         "command": "paletteScript.runQuickPick",
         "title": "Run quick-pick script",
+        "category": "Palette Script"
+      },
+      {
+        "command": "paletteScript.writeDiscoveredToConfig",
+        "title": "Write discovered to config",
+        "category": "Palette Script"
+      },
+      {
+        "command": "paletteScript.editConfig",
+        "title": "Edit config",
         "category": "Palette Script"
       },
       {
