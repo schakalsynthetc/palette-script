@@ -2,6 +2,7 @@ const vscode = require("vscode");
 const { spawn } = require("child_process");
 const fs = require("fs/promises");
 const path = require("path");
+const vm = require("vm");
 const { validateConfig } = require("./config");
 
 const configFileName = ".vscode/palette-script.json";
@@ -92,6 +93,33 @@ function runItem(item, workspaceFolder) {
   });
 }
 
+async function runInline(item, workspaceFolder) {
+  const context = vm.createContext({
+    vscode,
+    workspaceFolder,
+    output,
+    item: { text: item.text, category: item.category },
+  });
+  const source = `(${item.inline})({ vscode, workspaceFolder, output, item })`;
+  const script = new vm.Script(source, {
+    filename: `palette-script:${item.category}/${item.text}`,
+  });
+
+  output.show(true);
+  output.appendLine(`\nInline: ${item.category}: ${item.text}`);
+  const result = script.runInContext(context, { timeout: 1000 });
+  await result;
+  output.appendLine("Inline function completed.");
+}
+
+async function executeItem(item, workspaceFolder) {
+  if (item.inline) {
+    await runInline(item, workspaceFolder);
+  } else {
+    await runItem(item, workspaceFolder);
+  }
+}
+
 async function runQuickPick() {
   const workspaceFolder = getWorkspaceFolder();
   const config = await loadConfig(workspaceFolder);
@@ -99,8 +127,8 @@ async function runQuickPick() {
     group.items.map((item) => ({
       label: item.text,
       description: group.category,
-      detail: path.join(group.path, item.path),
-      item: { ...item, categoryPath: group.path },
+      detail: item.path ? path.join(group.path, item.path) : "Inline JavaScript",
+      item: { ...item, category: group.category, categoryPath: group.path },
     })),
   );
 
@@ -115,12 +143,12 @@ async function runQuickPick() {
     matchOnDetail: true,
   });
   if (selected) {
-    await runItem(selected.item, workspaceFolder);
+    await executeItem(selected.item, workspaceFolder);
   }
 }
 
 async function executeCommand(item) {
-  await runItem(item, getWorkspaceFolder());
+  await executeItem(item, getWorkspaceFolder());
 }
 
 function activate(context) {

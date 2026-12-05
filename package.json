@@ -2,7 +2,7 @@
   "name": "palette-script",
   "displayName": "Palette Script",
   "description": "Run configured scripts from the Command Palette",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "local",
   "files": [
     "config.js",
@@ -34,6 +34,11 @@
       {
         "command": "paletteScript.permanent.c0.i0",
         "title": "Run permanent example",
+        "category": "Scripts"
+      },
+      {
+        "command": "paletteScript.permanent.c0.i1",
+        "title": "Run permanent inline example",
         "category": "Scripts"
       }
     ]

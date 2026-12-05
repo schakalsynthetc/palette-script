@@ -6,5 +6,12 @@
     "command": "paletteScript.permanent.c0.i0",
     "category": "Scripts",
     "categoryPath": "extensions/palette-script/examples"
+  },
+  {
+    "text": "Run permanent inline example",
+    "inline": "async ({ vscode, output, item }) => { output.appendLine(`Inline ran: ${item.text}`); vscode.window.showInformationMessage('Permanent inline example ran.'); }",
+    "command": "paletteScript.permanent.c0.i1",
+    "category": "Scripts",
+    "categoryPath": "extensions/palette-script/examples"
   }
 ]

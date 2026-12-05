@@ -7,7 +7,7 @@ Palette Script runs scripts listed in the workspace configuration file `.vscode/
 
 ## Configuration
 
-Each set is a list of category objects. A category's `path` is relative to the workspace root (or can be absolute); each item's `path` is relative to that category directory (or can be absolute).
+Each set is a list of category objects. For subprocess items, a category's `path` is relative to the workspace root (or can be absolute); each item's `path` is relative to that category directory (or can be absolute). A category containing only inline items does not need a `path`.
 
 ```json
 {
@@ -43,6 +43,19 @@ Each set is a list of category objects. A category's `path` is relative to the w
 
 `interpreter` and `args` are optional. An explicit interpreter runs with the script path followed by each string in `args`; `.sh`, `.py`, and `.js` files default to `sh`, `python3`, and `node`, respectively. Other files are launched directly and must be executable. Processes run without a shell; stdout and stderr appear in the **Palette Script** output channel.
 
+## Inline items (initial implementation)
+
+An item can use `inline` instead of `path`. Its value is a JavaScript function expression, invoked with `{ vscode, workspaceFolder, output, item }`. For example:
+
+```json
+{
+  "text": "Show a message",
+  "inline": "async ({ vscode, output }) => { output.appendLine('Inline ran.'); vscode.window.showInformationMessage('Inline ran.'); }"
+}
+```
+
+The function runs in a Node VM context with a one-second limit on synchronous execution. `require` and `process` are not provided. This is a convenience scope, not a security sandbox; only use inline functions from trusted workspace configuration. This initial inline API and its scope may be refined later.
+
 ## Regenerate and install permanent commands
 
 From `extensions/palette-script/`:
@@ -50,11 +63,11 @@ From `extensions/palette-script/`:
 ```sh
 npm run generate-manifest
 npx --yes @vscode/vsce package
-code --install-extension palette-script-0.1.0.vsix
+code --install-extension palette-script-0.2.0.vsix
 ```
 
 Reload VS Code after installing the updated VSIX. During development, run the generator after editing the permanent set and then restart the Extension Development Host.
 
 ## Try it locally
 
-Press `F5` and select **Run Palette Script Extension** to launch an Extension Development Host. The sample config contributes one permanent entry and one quick-pick entry.
+Press `F5` and select **Run Palette Script Extension** to launch an Extension Development Host. The sample config includes subprocess and inline examples in both sets.
