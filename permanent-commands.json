@@ -13,5 +13,13 @@
     "command": "paletteScript.permanent.c0.i1",
     "category": "Scripts",
     "categoryPath": "extensions/palette-script/examples"
+  },
+  {
+    "text": "etc/bark.sh",
+    "path": "etc/bark.sh",
+    "args": [],
+    "command": "paletteScript.permanent.c0.i2",
+    "category": "Scripts",
+    "categoryPath": "extensions/palette-script/examples"
   }
 ]

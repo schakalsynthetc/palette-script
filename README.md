@@ -9,6 +9,8 @@ Palette Script runs scripts listed in the workspace configuration file `.vscode/
 
 Each set is a list of category objects. For subprocess items, a category's `path` is relative to the workspace root (or can be absolute); each item's `path` is relative to that category directory (or can be absolute). A category containing only inline items does not need a `path`.
 
+Categories with a `path` also discover executable files recursively. Any executable file not already referenced by an item's `path` is added implicitly with its path relative to the category root as both its palette text and script path. Discovery checks the Unix executable permission bits and does not follow symlinks. The quick-pick set is scanned whenever its picker opens; the permanent set is scanned when generating the extension manifest.
+
 ```json
 {
   "permanentSet": [
@@ -63,11 +65,11 @@ From `extensions/palette-script/`:
 ```sh
 npm run generate-manifest
 npx --yes @vscode/vsce package
-code --install-extension palette-script-0.2.0.vsix
+code --install-extension palette-script-0.3.0.vsix
 ```
 
-Reload VS Code after installing the updated VSIX. During development, run the generator after editing the permanent set and then restart the Extension Development Host.
+Reload VS Code after installing the updated VSIX. During development, run the generator after editing the permanent set or adding executable scripts, then restart the Extension Development Host.
 
 ## Try it locally
 
-Press `F5` and select **Run Palette Script Extension** to launch an Extension Development Host. The sample config includes subprocess and inline examples in both sets.
+Press `F5` and select **Run Palette Script Extension** to launch an Extension Development Host. The sample config includes subprocess and inline examples in both sets; the executable `examples/etc/bark.sh` demonstrates implicit discovery.

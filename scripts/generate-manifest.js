@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { validateConfig } = require("../config");
+const { addImplicitItems } = require("../script-discovery");
 
 const extensionDirectory = path.resolve(__dirname, "..");
 const workspaceDirectory = path.resolve(extensionDirectory, "../..");
@@ -26,8 +27,12 @@ function readConfig() {
   }
 }
 
-function generate() {
+async function generate() {
   const config = readConfig();
+  const permanentSet = await addImplicitItems(
+    config.permanentSet,
+    workspaceDirectory,
+  );
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const commands = [
     {
@@ -38,7 +43,7 @@ function generate() {
   ];
   const handlers = [];
 
-  config.permanentSet.forEach((group, groupIndex) => {
+  permanentSet.forEach((group, groupIndex) => {
     group.items.forEach((item, itemIndex) => {
       const command = `paletteScript.permanent.c${groupIndex}.i${itemIndex}`;
       commands.push({
@@ -67,9 +72,7 @@ function generate() {
   );
 }
 
-try {
-  generate();
-} catch (error) {
+generate().catch((error) => {
   console.error(error.message);
   process.exitCode = 1;
-}
+});

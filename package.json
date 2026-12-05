@@ -2,11 +2,12 @@
   "name": "palette-script",
   "displayName": "Palette Script",
   "description": "Run configured scripts from the Command Palette",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "local",
   "files": [
     "config.js",
     "extension.js",
+    "script-discovery.js",
     "permanent-commands.json",
     "README.md",
     "package.json"
@@ -39,6 +40,11 @@
       {
         "command": "paletteScript.permanent.c0.i1",
         "title": "Run permanent inline example",
+        "category": "Scripts"
+      },
+      {
+        "command": "paletteScript.permanent.c0.i2",
+        "title": "etc/bark.sh",
         "category": "Scripts"
       }
     ]

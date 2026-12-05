@@ -4,6 +4,7 @@ const fs = require("fs/promises");
 const path = require("path");
 const vm = require("vm");
 const { validateConfig } = require("./config");
+const { addImplicitItems } = require("./script-discovery");
 
 const configFileName = ".vscode/palette-script.json";
 const permanentCommands = require("./permanent-commands.json");
@@ -123,7 +124,11 @@ async function executeItem(item, workspaceFolder) {
 async function runQuickPick() {
   const workspaceFolder = getWorkspaceFolder();
   const config = await loadConfig(workspaceFolder);
-  const items = config.quickPickSet.flatMap((group) =>
+  const quickPickSet = await addImplicitItems(
+    config.quickPickSet,
+    workspaceFolder.uri.fsPath,
+  );
+  const items = quickPickSet.flatMap((group) =>
     group.items.map((item) => ({
       label: item.text,
       description: group.category,
