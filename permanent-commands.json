@@ -5,14 +5,14 @@
     "args": [],
     "command": "paletteScript.permanent.c0.i0",
     "category": "Scripts",
-    "categoryPath": "extensions/palette-script/examples"
+    "categoryPath": "examples"
   },
   {
     "text": "Run permanent inline example",
     "inline": "async ({ vscode, output, item }) => { output.appendLine(`Inline ran: ${item.text}`); vscode.window.showInformationMessage('Permanent inline example ran.'); }",
     "command": "paletteScript.permanent.c0.i1",
     "category": "Scripts",
-    "categoryPath": "extensions/palette-script/examples"
+    "categoryPath": "examples"
   },
   {
     "text": "etc/bark.sh",
@@ -20,6 +20,22 @@
     "args": [],
     "command": "paletteScript.permanent.c0.i2",
     "category": "Scripts",
-    "categoryPath": "extensions/palette-script/examples"
+    "categoryPath": "examples"
+  },
+  {
+    "text": "Move selection to own file",
+    "path": "move_selection_to_journal.py",
+    "args": [],
+    "command": "paletteScript.permanent.c1.i0",
+    "category": "Foam",
+    "categoryPath": "foam"
+  },
+  {
+    "text": "Commit today's journal",
+    "path": "commit-day.sh",
+    "args": [],
+    "command": "paletteScript.permanent.c1.i1",
+    "category": "Foam",
+    "categoryPath": "foam"
   }
 ]

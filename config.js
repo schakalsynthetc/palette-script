@@ -95,6 +95,12 @@ function validateConfig(config) {
     throw new Error("The palette-script configuration must be a JSON object.");
   }
   if (
+    config.path !== undefined &&
+    (typeof config.path !== "string" || !config.path.trim())
+  ) {
+    throw new Error('"path" must be a non-empty path when specified.');
+  }
+  if (
     config.srcPath !== undefined &&
     (typeof config.srcPath !== "string" || !config.srcPath.trim())
   ) {
@@ -102,6 +108,7 @@ function validateConfig(config) {
   }
 
   return {
+    path: config.path || ".vscode/palette-script",
     ...(config.srcPath ? { srcPath: config.srcPath } : {}),
     permanentSet: validateSet(config.permanentSet, "permanentSet"),
     quickPickSet: validateSet(config.quickPickSet, "quickPickSet"),

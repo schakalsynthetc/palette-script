@@ -30,6 +30,8 @@
     "onCommand:paletteScript.permanent.c0.i0",
     "onCommand:paletteScript.permanent.c0.i1",
     "onCommand:paletteScript.permanent.c0.i2",
+    "onCommand:paletteScript.permanent.c1.i0",
+    "onCommand:paletteScript.permanent.c1.i1",
     "onStartupFinished"
   ],
   "contributes": {
@@ -68,6 +70,16 @@
         "command": "paletteScript.permanent.c0.i2",
         "title": "etc/bark.sh",
         "category": "Scripts"
+      },
+      {
+        "command": "paletteScript.permanent.c1.i0",
+        "title": "Move selection to own file",
+        "category": "Foam"
+      },
+      {
+        "command": "paletteScript.permanent.c1.i1",
+        "title": "Commit today's journal",
+        "category": "Foam"
       }
     ]
   }

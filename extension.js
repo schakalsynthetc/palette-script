@@ -65,9 +65,13 @@ async function loadConfig(workspaceFolder) {
   return config;
 }
 
-function resolveItem(item, workspaceFolder) {
+function getConfigRoot(workspaceFolder, config) {
+  return path.resolve(workspaceFolder.uri.fsPath, config.path);
+}
+
+function resolveItem(item, configRoot) {
   const categoryDirectory = path.resolve(
-    workspaceFolder.uri.fsPath,
+    configRoot,
     item.categoryPath,
   );
   const scriptPath = path.resolve(categoryDirectory, item.path);
@@ -85,11 +89,8 @@ function resolveItem(item, workspaceFolder) {
   return { command, args, cwd: categoryDirectory, scriptPath, interpreter };
 }
 
-function runItem(item, workspaceFolder) {
-  const { command, args, cwd, scriptPath, interpreter } = resolveItem(
-    item,
-    workspaceFolder,
-  );
+function runItem(item, configRoot) {
+  const { command, args, cwd, scriptPath, interpreter } = resolveItem(item, configRoot);
   output.show(true);
   output.appendLine(`\n$ ${interpreter ? `${interpreter} ${scriptPath}` : scriptPath}`);
 
@@ -160,11 +161,11 @@ async function runInline(item, workspaceFolder) {
   output.appendLine("Inline function completed.");
 }
 
-async function executeItem(item, workspaceFolder) {
+async function executeItem(item, workspaceFolder, configRoot) {
   if (item.inline) {
     await runInline(item, workspaceFolder);
   } else {
-    await runItem(item, workspaceFolder);
+    await runItem(item, configRoot);
   }
 }
 
@@ -173,7 +174,7 @@ async function runQuickPick() {
   const config = await loadConfig(workspaceFolder);
   const quickPickSet = await addImplicitItems(
     config.quickPickSet,
-    workspaceFolder.uri.fsPath,
+    getConfigRoot(workspaceFolder, config),
   );
   const items = quickPickSet.flatMap((group) =>
     group.items.map((item) => ({
@@ -195,12 +196,18 @@ async function runQuickPick() {
     matchOnDetail: true,
   });
   if (selected) {
-    await executeItem(selected.item, workspaceFolder);
+    await executeItem(
+      selected.item,
+      workspaceFolder,
+      getConfigRoot(workspaceFolder, config),
+    );
   }
 }
 
 async function executeCommand(item) {
-  await executeItem(item, getWorkspaceFolder());
+  const workspaceFolder = getWorkspaceFolder();
+  const config = await loadConfig(workspaceFolder);
+  await executeItem(item, workspaceFolder, getConfigRoot(workspaceFolder, config));
 }
 
 async function editConfig() {
@@ -225,7 +232,7 @@ async function writeDiscoveredToConfig() {
     for (let groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
       const implicitItems = await findImplicitItems(
         groups[groupIndex],
-        workspaceFolder.uri.fsPath,
+        getConfigRoot(workspaceFolder, config),
       );
       raw[setName][groupIndex].items.push(
         ...implicitItems.map(({ text, path: itemPath }) => ({

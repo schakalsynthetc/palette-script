@@ -49,7 +49,7 @@ async function generate() {
   const config = readConfig();
   const permanentSet = await addImplicitItems(
     config.permanentSet,
-    workspaceDirectory,
+    path.resolve(workspaceDirectory, config.path),
   );
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const commands = [

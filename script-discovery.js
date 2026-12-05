@@ -36,12 +36,12 @@ async function findExecutablePaths(categoryRoot) {
   return executablePaths;
 }
 
-async function findImplicitItems(group, workspaceRoot) {
+async function findImplicitItems(group, configRoot) {
   if (!group.path) {
     return [];
   }
 
-  const categoryRoot = path.resolve(workspaceRoot, group.path);
+  const categoryRoot = path.resolve(configRoot, group.path);
   const associatedPaths = new Set(
     group.items
       .filter((item) => item.path)
@@ -61,11 +61,11 @@ async function findImplicitItems(group, workspaceRoot) {
     }));
 }
 
-async function addImplicitItems(groups, workspaceRoot) {
+async function addImplicitItems(groups, configRoot) {
   const result = [];
 
   for (const group of groups) {
-    const implicitItems = await findImplicitItems(group, workspaceRoot);
+    const implicitItems = await findImplicitItems(group, configRoot);
     result.push({
       ...group,
       items: [...group.items, ...implicitItems],

@@ -15,17 +15,18 @@ On first activation in a workspace with a config file, Palette Script looks for 
 
 ## Configuration
 
-Each set is a list of category objects. For subprocess items, a category's `path` is relative to the workspace root (or can be absolute); each item's `path` is relative to that category directory (or can be absolute). A category containing only inline items does not need a `path`.
+Each set is a list of category objects. The top-level `path` is the base directory for relative category `path` values; it defaults to `.vscode/palette-script` and can be relative to the workspace root or absolute. Absolute category paths are used as-is. Each item's `path` is relative to its category directory (or can be absolute). A category containing only inline items does not need a `path`.
 
 Categories with a `path` also discover executable files recursively. Any executable file not already referenced by an item's `path` is added implicitly with its path relative to the category root as both its palette text and script path. Discovery checks the Unix executable permission bits and does not follow symlinks. The quick-pick set is scanned whenever its picker opens; the permanent set is scanned when generating the extension manifest.
 
 ```json
 {
+  "path": ".vscode/palette-script",
   "srcPath": "extensions/palette-script",
   "permanentSet": [
     {
       "category": "Scripts",
-      "path": "scripts",
+      "path": "examples",
       "items": [
         {
           "text": "Run example",
@@ -39,7 +40,7 @@ Categories with a `path` also discover executable files recursively. Any executa
   "quickPickSet": [
     {
       "category": "Scripts",
-      "path": "scripts",
+      "path": "examples",
       "items": [
         {
           "text": "Run another example",
