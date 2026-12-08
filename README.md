@@ -73,8 +73,7 @@ The function runs in a Node VM context with a one-second limit on synchronous ex
 From `extensions/palette-script/`:
 
 ```sh
-npm run generate-manifest
-npx --yes @vscode/vsce package
+npm run package
 code --install-extension palette-script-0.5.0.vsix
 ```
 

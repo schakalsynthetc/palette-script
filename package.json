@@ -20,7 +20,8 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "generate-manifest": "node scripts/generate-manifest.js"
+    "generate-manifest": "node scripts/generate-manifest.js",
+    "package": "npm run generate-manifest && npx --yes @vscode/vsce package"
   },
   "activationEvents": [
     "onCommand:paletteScript.runQuickPick",
